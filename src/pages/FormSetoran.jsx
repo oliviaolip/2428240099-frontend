@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useParams } from 'react-router'
 import api from '../api'
 import IlustrasiSampah from '../components/IlustrasiSampah'
 
@@ -29,7 +29,6 @@ function validasi(form) {
   else if (Number(form.beratKg) <= 0) e.beratKg = 'Berat harus lebih dari 0.'
 
   if (!form.jenisSampah) e.jenisSampah = 'Pilih jenis sampah.'
-
   if (!form.posBankSampahId) e.posBankSampahId = 'Pilih pos bank sampah.'
 
   // validasi khusus isian bersarang
@@ -39,20 +38,50 @@ function validasi(form) {
   return e
 }
 
-export default function TambahSetoran() {
+export default function FormSetoran() {
+  const { id } = useParams() // ada id = mode ubah
+  const ubahMode = Boolean(id)
   const navigate = useNavigate()
+
   const [pos, setPos] = useState([])
   const [form, setForm] = useState(AWAL)
   const [galat, setGalat] = useState({})
   const [pesanServer, setPesanServer] = useState(null)
   const [kirim, setKirim] = useState(false)
+  const [memuat, setMemuat] = useState(ubahMode)
 
+  // opsi select dari backend
   useEffect(() => {
     api
       .get('/pos-bank-sampah')
       .then((res) => setPos(res.data))
       .catch(() => setPos([]))
   }, [])
+
+  // mode ubah: ambil data lama (posBankSampahId sudah ter-populate -> ambil _id)
+  useEffect(() => {
+    if (!ubahMode) return
+    api
+      .get(`/setoran/${id}`)
+      .then((res) => {
+        const s = res.data
+        setForm({
+          noSetoran: s.noSetoran || '',
+          namaNasabah: s.namaNasabah || '',
+          beratKg: String(s.beratKg ?? ''),
+          jenisSampah: s.jenisSampah || '',
+          posBankSampahId: s.posBankSampahId?._id || s.posBankSampahId || '',
+          lokasi: {
+            rt: s.lokasi?.rt || '',
+            kelurahan: s.lokasi?.kelurahan || '',
+          },
+        })
+      })
+      .catch((err) =>
+        setPesanServer(err.response?.data?.message || err.message)
+      )
+      .finally(() => setMemuat(false))
+  }, [id, ubahMode])
 
   function ubah(e) {
     const { name, value } = e.target
@@ -77,18 +106,28 @@ export default function TambahSetoran() {
     setPesanServer(null)
     if (Object.keys(salah).length > 0) return
 
+    const body = {
+      ...form,
+      noSetoran: form.noSetoran.trim(),
+      namaNasabah: form.namaNasabah.trim(),
+      beratKg: Number(form.beratKg),
+    }
+
     setKirim(true)
     try {
-      await api.post('/setoran', {
-        ...form,
-        noSetoran: form.noSetoran.trim(),
-        namaNasabah: form.namaNasabah.trim(),
-        beratKg: Number(form.beratKg),
+      if (ubahMode) await api.put(`/setoran/${id}`, body)
+      else await api.post('/setoran', body)
+      navigate('/', {
+        state: {
+          sukses: ubahMode
+            ? `${body.noSetoran} berhasil diubah`
+            : body.noSetoran,
+        },
       })
-      navigate('/', { state: { sukses: form.noSetoran.trim() } })
     } catch (err) {
       const r = err.response
-      if (r?.status === 409) setPesanServer('No setoran sudah dipakai.')
+      if (r?.status === 401) setPesanServer('Sesi habis, silakan login ulang.')
+      else if (r?.status === 409) setPesanServer('No setoran sudah dipakai.')
       else
         setPesanServer(
           r?.data?.detail?.join(', ') || r?.data?.message || err.message
@@ -98,15 +137,17 @@ export default function TambahSetoran() {
     }
   }
 
+  if (memuat) return <p className="info">Memuat data setoran...</p>
+
   return (
     <>
       <section className="hero hero-ringkas">
         <div>
-          <span className="eyebrow">Kuis 3 · Form Data</span>
-          <h1>Input setoran baru.</h1>
+          <span className="eyebrow">Tugas 4 · {ubahMode ? 'Ubah' : 'Tambah'}</span>
+          <h1>{ubahMode ? `Ubah setoran ${form.noSetoran}` : 'Input setoran baru.'}</h1>
           <p>
-            Isian wajib bertanda *. Lokasi disimpan sebagai satu objek
-            bersarang (RT dan kelurahan) yang ikut terkirim ke API.
+            Isian wajib bertanda *. Lokasi disimpan sebagai satu objek bersarang
+            (RT dan kelurahan) yang ikut terkirim ke API.
           </p>
         </div>
         <IlustrasiSampah className="hero-art" />
@@ -114,8 +155,8 @@ export default function TambahSetoran() {
 
       <section className="panel panel-sempit">
         <div className="panel-head">
-          <h2>Form Setoran</h2>
-          <span>POST /setoran</span>
+          <h2>{ubahMode ? 'Form Ubah Setoran' : 'Form Setoran'}</h2>
+          <span>{ubahMode ? `PUT /setoran/${id}` : 'POST /setoran'}</span>
         </div>
 
         <form className="form" onSubmit={simpan} noValidate>
@@ -237,7 +278,7 @@ export default function TambahSetoran() {
 
           <div className="aksi">
             <button className="tombol" type="submit" disabled={kirim}>
-              {kirim ? 'Menyimpan...' : 'Simpan Setoran'}
+              {kirim ? 'Menyimpan...' : ubahMode ? 'Simpan Perubahan' : 'Simpan Setoran'}
             </button>
           </div>
         </form>

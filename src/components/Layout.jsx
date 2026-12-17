@@ -1,7 +1,16 @@
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useNavigate } from 'react-router'
+import { useAuth } from '../auth'
 import IlustrasiSampah from './IlustrasiSampah'
 
 export default function Layout() {
+  const { user, sudahLogin, logout } = useAuth()
+  const navigate = useNavigate()
+
+  function keluar() {
+    logout()
+    navigate('/')
+  }
+
   return (
     <div className="app">
       {/* gambar latar */}
@@ -29,10 +38,24 @@ export default function Layout() {
           </NavLink>
           <NavLink to="/setoran/baru">Tambah Setoran</NavLink>
           <NavLink to="/pos-bank-sampah">Pos Bank Sampah</NavLink>
-          <NavLink to="/register">Daftar</NavLink>
+          {!sudahLogin && <NavLink to="/register">Daftar</NavLink>}
         </nav>
 
-        <span className="user-chip">Olivia Wijaya · 2428240099 · SI5B</span>
+        <span className="user-chip">
+          {sudahLogin ? (
+            <>
+              {user ? `${user.username} · ${user.role}` : 'memeriksa sesi...'}
+              {' · '}
+              <button className="tautan" type="button" onClick={keluar}>
+                Keluar
+              </button>
+            </>
+          ) : (
+            <NavLink className="tautan" to="/login">
+              Masuk
+            </NavLink>
+          )}
+        </span>
       </header>
 
       <main>
