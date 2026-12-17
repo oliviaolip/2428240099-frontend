@@ -518,6 +518,31 @@ td.angka {
   flex-wrap: wrap;
 }
 
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--abu);
+}
+
+.tab button {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--abu);
+  font: inherit;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tab button.aktif {
+  background: var(--hijau-700);
+  border-color: var(--hijau-700);
+  color: #fff;
+}
+
 @media (max-width: 820px) {
   .hero {
     grid-template-columns: 1fr;

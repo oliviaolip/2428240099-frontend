@@ -18,10 +18,12 @@ export default function Setoran() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [pesanAksi, setPesanAksi] = useState(null)
+  const [mode, setMode] = useState('semua') // 'semua' | 'saya'
 
   const muat = useCallback(async () => {
     try {
-      const res = await api.get('/setoran')
+      const url = mode === 'saya' ? '/setoran/saya' : '/setoran'
+      const res = await api.get(url)
       setData(res.data)
       setError(null)
     } catch (err) {
@@ -29,10 +31,10 @@ export default function Setoran() {
     } finally {
       setLoading(false)
     }
-    // ponytail: setLoading(true) dipindah ke efek pertama; reload setelah hapus tidak perlu spinner
-  }, [])
+  }, [mode])
 
   useEffect(() => {
+    setLoading(true)
     muat()
   }, [muat])
 
@@ -88,8 +90,28 @@ export default function Setoran() {
 
       <section className="panel">
         <div className="panel-head">
-          <h2>Daftar Setoran Sampah</h2>
-          <span>{data.length} baris</span>
+          <h2>{mode === 'saya' ? 'Setoran Saya' : 'Daftar Setoran Sampah'}</h2>
+          <div className="tab">
+            {sudahLogin && (
+              <>
+                <button
+                  className={mode === 'semua' ? 'aktif' : ''}
+                  type="button"
+                  onClick={() => setMode('semua')}
+                >
+                  Semua orang
+                </button>
+                <button
+                  className={mode === 'saya' ? 'aktif' : ''}
+                  type="button"
+                  onClick={() => setMode('saya')}
+                >
+                  Punya saya
+                </button>
+              </>
+            )}
+            <span>{data.length} baris</span>
+          </div>
         </div>
 
         {state?.sukses && (
