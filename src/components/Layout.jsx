@@ -27,7 +27,9 @@ export default function Layout() {
           <NavLink to="/" end>
             Setoran
           </NavLink>
+          <NavLink to="/setoran/baru">Tambah Setoran</NavLink>
           <NavLink to="/pos-bank-sampah">Pos Bank Sampah</NavLink>
+          <NavLink to="/register">Daftar</NavLink>
         </nav>
 
         <span className="user-chip">Olivia Wijaya · 2428240099 · SI5B</span>

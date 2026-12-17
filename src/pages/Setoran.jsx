@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router'
 import api from '../api'
 import IlustrasiSampah from '../components/IlustrasiSampah'
 
@@ -10,6 +11,7 @@ const KELAS_JENIS = {
 }
 
 export default function Setoran() {
+  const { state } = useLocation()
   const [data, setData] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -62,6 +64,10 @@ export default function Setoran() {
           <h2>Daftar Setoran Sampah</h2>
           <span>{data.length} baris</span>
         </div>
+
+        {state?.sukses && (
+          <p className="sukses">Setoran {state.sukses} berhasil disimpan.</p>
+        )}
 
         {loading && <p className="info">Memuat data setoran...</p>}
         {error && <p className="error">Gagal memuat data: {error}</p>}
