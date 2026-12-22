@@ -2,15 +2,22 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth'
 import IlustrasiSampah from '../components/IlustrasiSampah'
+import ErrorBox from '../components/ErrorBox'
+import Ikon from '../components/Ikon'
 
 export default function Login() {
   const { login } = useAuth()
   const navigate = useNavigate()
   const { state } = useLocation()
-  const [form, setForm] = useState({ username: '', password: '' })
+  const [form, setForm] = useState({
+    username: state?.terdaftar || '',
+    password: '',
+  })
   const [galat, setGalat] = useState({})
   const [pesan, setPesan] = useState(null)
+  const [errorServer, setErrorServer] = useState(null)
   const [kirim, setKirim] = useState(false)
+  const [lihat, setLihat] = useState(false)
 
   function ubah(e) {
     const { name, value } = e.target
@@ -28,16 +35,16 @@ export default function Login() {
 
     setKirim(true)
     setPesan(null)
+    setErrorServer(null)
     try {
       await login(form.username.trim(), form.password)
       navigate(state?.dari || '/', { replace: true })
     } catch (err) {
-      const r = err.response
-      setPesan(
-        r?.status === 401
-          ? 'Username atau password salah.'
-          : r?.data?.message || err.message
-      )
+      if (err.response?.status === 401) {
+        setPesan('Username atau password salah.')
+      } else {
+        setErrorServer(err)
+      }
     } finally {
       setKirim(false)
     }
@@ -47,11 +54,13 @@ export default function Login() {
     <>
       <section className="hero hero-ringkas">
         <div>
-          <span className="eyebrow">Tugas 4 · JWT</span>
+          <span className="eyebrow">
+            <Ikon nama="masuk" size={14} /> Autentikasi JWT
+          </span>
           <h1>Masuk untuk mengelola data.</h1>
           <p>
-            Token disimpan di localStorage dan dikirim otomatis sebagai header
-            <code> Authorization: Bearer</code>.
+            Token JWT disimpan di localStorage dan dikirim otomatis sebagai
+            header <code>Authorization: Bearer …</code> di setiap permintaan.
           </p>
         </div>
         <IlustrasiSampah className="hero-art" />
@@ -64,11 +73,21 @@ export default function Login() {
         </div>
 
         <form className="form" onSubmit={simpan} noValidate>
-          {pesan && <p className="error">{pesan}</p>}
-          {state?.dari && (
-            <p className="info-kecil">
-              Halaman {state.dari} wajib login. Silakan masuk dulu.
-            </p>
+          {pesan && (
+            <div className="error" role="alert">
+              <b>{pesan}</b>
+            </div>
+          )}
+          <ErrorBox error={errorServer} />
+          {state?.dari && !state?.terdaftar && (
+            <div className="info-kecil">
+              Halaman <b>{state.dari}</b> wajib login. Silakan masuk dulu.
+            </div>
+          )}
+          {state?.terdaftar && (
+            <div className="sukses">
+              Akun <b>{state.terdaftar}</b> berhasil dibuat. Masuk untuk lanjut.
+            </div>
           )}
 
           <label className="field">
@@ -85,14 +104,25 @@ export default function Login() {
 
           <label className="field">
             <span>Password *</span>
-            <input
-              type="password"
-              name="password"
-              value={form.password}
-              onChange={ubah}
-              placeholder="password"
-              aria-invalid={Boolean(galat.password)}
-            />
+            <span className="input-ikon">
+              <input
+                type={lihat ? 'text' : 'password'}
+                name="password"
+                value={form.password}
+                onChange={ubah}
+                placeholder="password"
+                autoComplete="current-password"
+                aria-invalid={Boolean(galat.password)}
+              />
+              <button
+                type="button"
+                className="lihat"
+                onClick={() => setLihat((l) => !l)}
+                aria-label={lihat ? 'Sembunyikan password' : 'Tampilkan password'}
+              >
+                <Ikon nama="mata" size={17} />
+              </button>
+            </span>
             {galat.password && <small className="pesan-galat">{galat.password}</small>}
           </label>
 

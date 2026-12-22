@@ -1,9 +1,16 @@
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../auth'
 import IlustrasiSampah from './IlustrasiSampah'
+import Ikon from './Ikon'
+
+const MENU = [
+  { ke: '/', label: 'Setoran', ikon: 'setoran', akhir: true },
+  { ke: '/setoran/baru', label: 'Tambah Setoran', ikon: 'plus' },
+  { ke: '/pos-bank-sampah', label: 'Pos Bank Sampah', ikon: 'pos' },
+]
 
 export default function Layout() {
-  const { user, sudahLogin, logout } = useAuth()
+  const { user, memeriksa, sudahLogin, logout } = useAuth()
   const navigate = useNavigate()
 
   function keluar() {
@@ -13,57 +20,76 @@ export default function Layout() {
 
   return (
     <div className="app">
-      {/* gambar latar */}
+      <a className="skip-link" href="#konten">
+        Lewati ke isi
+      </a>
       <IlustrasiSampah className="bg-art" />
 
       <header className="topbar">
-        <div className="brand">
+        <Link to="/" className="brand">
           <span className="logo" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M4 20c0-8 6-14 16-15 0 10-6 16-14 16H4z"
-                fill="currentColor"
-              />
-            </svg>
+            <Ikon nama="daun" size={22} />
           </span>
-          <span>
+          <span className="brand-teks">
             <strong>Bank Sampah</strong>
             <small>Sistem Setoran Warga</small>
           </span>
-        </div>
+        </Link>
 
-        <nav className="menu">
-          <NavLink to="/" end>
-            Setoran
-          </NavLink>
-          <NavLink to="/setoran/baru">Tambah Setoran</NavLink>
-          <NavLink to="/pos-bank-sampah">Pos Bank Sampah</NavLink>
-          {!sudahLogin && <NavLink to="/register">Daftar</NavLink>}
+        <span className="npm-chip" title="NPM tampil di setiap halaman">
+          2428240099
+        </span>
+
+        <nav className="menu" aria-label="Menu utama">
+          {MENU.map((m) => (
+            <NavLink key={m.ke} to={m.ke} end={m.akhir}>
+              <Ikon nama={m.ikon} size={16} />
+              <span>{m.label}</span>
+            </NavLink>
+          ))}
         </nav>
 
-        <span className="user-chip">
+        <div className="akun">
           {sudahLogin ? (
             <>
-              {user ? `${user.username} · ${user.role}` : 'memeriksa sesi...'}
-              {' · '}
-              <button className="tautan" type="button" onClick={keluar}>
+              <span className="user-chip">
+                <span className="avatar" aria-hidden="true">
+                  {user?.username?.[0]?.toUpperCase() ?? '…'}
+                </span>
+                <span className="user-teks">
+                  <strong>{user?.username ?? (memeriksa ? 'memeriksa…' : 'pengguna')}</strong>
+                  <small className={user?.role === 'admin' ? 'peran admin' : 'peran'}>
+                    {user?.role ?? '—'}
+                  </small>
+                </span>
+              </span>
+              <button className="tombol tipis kecil" type="button" onClick={keluar}>
+                <Ikon nama="keluar" size={16} />
                 Keluar
               </button>
             </>
           ) : (
-            <NavLink className="tautan" to="/login">
-              Masuk
-            </NavLink>
+            <>
+              <Link className="tombol tipis kecil" to="/register">
+                Daftar
+              </Link>
+              <Link className="tombol utama kecil" to="/login">
+                <Ikon nama="masuk" size={16} />
+                Masuk
+              </Link>
+            </>
           )}
-        </span>
+        </div>
       </header>
 
-      <main>
+      <main id="konten">
         <Outlet />
       </main>
 
       <footer className="kaki">
-        Pengembangan Aplikasi Web II · Bank Sampah · Olivia Wijaya 2428240099
+        <strong>Pengembangan Aplikasi Web II</strong>
+        <span>Olivia Wijaya · 2428240099 · SI5B</span>
+        <span>Data langsung dari API Bank Sampah (Express + MongoDB)</span>
       </footer>
     </div>
   )

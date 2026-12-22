@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import api from '../api'
 import IlustrasiSampah from '../components/IlustrasiSampah'
+import ErrorBox from '../components/ErrorBox'
+import Ikon from '../components/Ikon'
 
 // Validasi sisi klien: kembalikan objek { namaField: pesan }
 function validasi(form) {
@@ -23,12 +25,29 @@ function validasi(form) {
   return e
 }
 
+const TINGKAT = ['Lemah', 'Cukup', 'Kuat', 'Sangat kuat']
+
+function kekuatan(password) {
+  if (!password) return 0
+  let skor = 0
+  if (password.length >= 8) skor += 1
+  if (password.length >= 12) skor += 1
+  if (/[a-z]/.test(password) && /[A-Z]/.test(password)) skor += 1
+  if (/\d/.test(password)) skor += 1
+  if (/[^A-Za-z0-9]/.test(password)) skor += 1
+  return Math.min(4, skor)
+}
+
 export default function Register() {
   const navigate = useNavigate()
   const [form, setForm] = useState({ username: '', password: '', konfirmasi: '' })
   const [galat, setGalat] = useState({})
+  const [errorServer, setErrorServer] = useState(null)
   const [pesanServer, setPesanServer] = useState(null)
   const [kirim, setKirim] = useState(false)
+  const [lihat, setLihat] = useState({ password: false, konfirmasi: false })
+
+  const skor = kekuatan(form.password)
 
   function ubah(e) {
     const { name, value } = e.target
@@ -36,11 +55,17 @@ export default function Register() {
     setGalat((lama) => ({ ...lama, [name]: undefined }))
   }
 
+  function cekBlur(kunci) {
+    const salah = validasi(form)
+    setGalat((lama) => ({ ...lama, [kunci]: salah[kunci] }))
+  }
+
   async function simpan(e) {
     e.preventDefault()
     const salah = validasi(form)
     setGalat(salah)
     setPesanServer(null)
+    setErrorServer(null)
     if (Object.keys(salah).length > 0) return
 
     setKirim(true)
@@ -49,11 +74,13 @@ export default function Register() {
         username: form.username.trim(),
         password: form.password,
       })
-      navigate('/setoran/baru', { state: { terdaftar: form.username } })
+      // register tidak memberi token -> lanjut login dengan username terisi
+      navigate('/login', { state: { terdaftar: form.username.trim() } })
     } catch (err) {
       const r = err.response
-      if (r?.status === 409) setPesanServer('Username sudah dipakai, coba yang lain.')
-      else setPesanServer(r?.data?.message || err.message)
+      if (r?.status === 409)
+        setPesanServer('Username sudah dipakai, coba yang lain.')
+      else setErrorServer(err)
     } finally {
       setKirim(false)
     }
@@ -62,8 +89,10 @@ export default function Register() {
   return (
     <>
       <section className="hero hero-ringkas">
-        <div>
-          <span className="eyebrow">Kuis 3 · Form Register</span>
+        <div className="hero-isi">
+          <span className="eyebrow">
+            <Ikon nama="nasabah" size={14} /> Akun petugas
+          </span>
           <h1>Buat akun petugas bank sampah.</h1>
           <p>
             Semua isian diperiksa di browser sebelum dikirim: panjang minimal,
@@ -73,62 +102,152 @@ export default function Register() {
         <IlustrasiSampah className="hero-art" />
       </section>
 
-      <section className="panel panel-sempit">
-        <div className="panel-head">
-          <h2>Form Register</h2>
-          <span>validasi sisi klien</span>
-        </div>
-
-        <form className="form" onSubmit={simpan} noValidate>
-          {pesanServer && <p className="error">{pesanServer}</p>}
-
-          <label className="field">
-            <span>Username *</span>
-            <input
-              name="username"
-              value={form.username}
-              onChange={ubah}
-              placeholder="mis. olivia"
-              aria-invalid={Boolean(galat.username)}
-            />
-            {galat.username && <small className="pesan-galat">{galat.username}</small>}
-          </label>
-
-          <label className="field">
-            <span>Password *</span>
-            <input
-              type="password"
-              name="password"
-              value={form.password}
-              onChange={ubah}
-              placeholder="minimal 8 karakter"
-              aria-invalid={Boolean(galat.password)}
-            />
-            {galat.password && <small className="pesan-galat">{galat.password}</small>}
-          </label>
-
-          <label className="field">
-            <span>Konfirmasi password *</span>
-            <input
-              type="password"
-              name="konfirmasi"
-              value={form.konfirmasi}
-              onChange={ubah}
-              placeholder="ulangi password"
-              aria-invalid={Boolean(galat.konfirmasi)}
-            />
-            {galat.konfirmasi && (
-              <small className="pesan-galat">{galat.konfirmasi}</small>
-            )}
-          </label>
-
-          <div className="aksi">
-            <button className="tombol" type="submit" disabled={kirim}>
-              {kirim ? 'Mengirim...' : 'Daftar'}
-            </button>
+      <div className="auth-layout">
+        <section className="panel">
+          <div className="panel-head">
+            <div>
+              <h2>Form Register</h2>
+              <p className="panel-sub">POST /auth/register · validasi sisi klien</p>
+            </div>
           </div>
-        </form>
-      </section>
+
+          <form className="form" onSubmit={simpan} noValidate>
+            {pesanServer && (
+              <div className="error" role="alert">
+                <b>{pesanServer}</b>
+              </div>
+            )}
+            <ErrorBox error={errorServer} />
+
+            <label className="field">
+              <span>
+                Username <i className="wajib">*</i>
+              </span>
+              <input
+                name="username"
+                value={form.username}
+                onChange={ubah}
+                onBlur={() => cekBlur('username')}
+                placeholder="mis. olivia"
+                autoComplete="username"
+                aria-invalid={Boolean(galat.username)}
+              />
+              {galat.username ? (
+                <small className="pesan-galat">{galat.username}</small>
+              ) : (
+                <small className="petunjuk">
+                  3+ karakter: huruf, angka, titik, atau garis bawah.
+                </small>
+              )}
+            </label>
+
+            <label className="field">
+              <span>
+                Password <i className="wajib">*</i>
+              </span>
+              <span className="input-ikon">
+                <input
+                  type={lihat.password ? 'text' : 'password'}
+                  name="password"
+                  value={form.password}
+                  onChange={ubah}
+                  onBlur={() => cekBlur('password')}
+                  placeholder="minimal 8 karakter"
+                  autoComplete="new-password"
+                  aria-invalid={Boolean(galat.password)}
+                />
+                <button
+                  type="button"
+                  className="lihat"
+                  onClick={() => setLihat((l) => ({ ...l, password: !l.password }))}
+                  aria-label={lihat.password ? 'Sembunyikan password' : 'Tampilkan password'}
+                >
+                  <Ikon nama="mata" size={17} />
+                </button>
+              </span>
+              {galat.password && (
+                <small className="pesan-galat">{galat.password}</small>
+              )}
+              {form.password && (
+                <span className={`kekuatan tingkat-${skor}`}>
+                  <span className="meter">
+                    {[1, 2, 3, 4].map((n) => (
+                      <i key={n} className={n <= skor ? 'isi' : ''} />
+                    ))}
+                  </span>
+                  <small>{TINGKAT[Math.max(0, skor - 1)]}</small>
+                </span>
+              )}
+            </label>
+
+            <label className="field">
+              <span>
+                Konfirmasi password <i className="wajib">*</i>
+              </span>
+              <span className="input-ikon">
+                <input
+                  type={lihat.konfirmasi ? 'text' : 'password'}
+                  name="konfirmasi"
+                  value={form.konfirmasi}
+                  onChange={ubah}
+                  onBlur={() => cekBlur('konfirmasi')}
+                  placeholder="ulangi password"
+                  autoComplete="new-password"
+                  aria-invalid={Boolean(galat.konfirmasi)}
+                />
+                <button
+                  type="button"
+                  className="lihat"
+                  onClick={() =>
+                    setLihat((l) => ({ ...l, konfirmasi: !l.konfirmasi }))
+                  }
+                  aria-label={
+                    lihat.konfirmasi
+                      ? 'Sembunyikan konfirmasi password'
+                      : 'Tampilkan konfirmasi password'
+                  }
+                >
+                  <Ikon nama="mata" size={17} />
+                </button>
+              </span>
+              {galat.konfirmasi && (
+                <small className="pesan-galat">{galat.konfirmasi}</small>
+              )}
+            </label>
+
+            <div className="aksi aksi-sebar">
+              <Link className="tombol tipis" to="/login">
+                Sudah punya akun? Masuk
+              </Link>
+              <button className="tombol utama" type="submit" disabled={kirim}>
+                {kirim ? 'Mengirim…' : 'Daftar'}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <aside className="aside-card">
+          <h3>Kenapa perlu akun?</h3>
+          <ul className="daftar-tips">
+            <li>
+              <Ikon nama="check" size={16} />
+              <span>Mencatat setoran atas namamu sendiri.</span>
+            </li>
+            <li>
+              <Ikon nama="check" size={16} />
+              <span>Melihat tab <b>Punya saya</b> di daftar setoran.</span>
+            </li>
+            <li>
+              <Ikon nama="check" size={16} />
+              <span>Admin bisa menghapus setoran; user hanya menambah & mengubah.</span>
+            </li>
+          </ul>
+          <div className="aside-catatan">
+            <Ikon nama="warning" size={16} />
+            <span>Peran ditentukan server. Body <code>{'{ role }'}</code> diabaikan.</span>
+          </div>
+        </aside>
+      </div>
     </>
   )
 }

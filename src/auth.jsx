@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import api from './api'
 
 const AuthContext = createContext(null)
@@ -6,22 +6,48 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => localStorage.getItem('token'))
   const [user, setUser] = useState(null)
+  const [memeriksa, setMemeriksa] = useState(
+    Boolean(localStorage.getItem('token')),
+  )
 
-  // token ada -> minta profil ke server untuk memastikan masih sah
+  const logout = useCallback(() => {
+    localStorage.removeItem('token')
+    setToken(null)
+    setUser(null)
+    setMemeriksa(false)
+  }, [])
+
+  // Token ada -> tanya profil ke server supaya token kedaluwarsa cepat ketahuan.
   useEffect(() => {
     if (!token) {
       setUser(null)
+      setMemeriksa(false)
       return
     }
+    let batal = false
+    setMemeriksa(true)
     api
       .get('/auth/me')
-      .then((res) => setUser(res.data))
-      .catch(() => {
-        localStorage.removeItem('token')
-        setToken(null)
-        setUser(null)
+      .then((res) => {
+        if (!batal) setUser(res.data)
       })
-  }, [token])
+      .catch(() => {
+        if (!batal) logout()
+      })
+      .finally(() => {
+        if (!batal) setMemeriksa(false)
+      })
+    return () => {
+      batal = true
+    }
+  }, [token, logout])
+
+  // Dipicu api.js saat request bertoken dibalas 401.
+  useEffect(() => {
+    const tangkap = () => logout()
+    window.addEventListener('auth:kedaluwarsa', tangkap)
+    return () => window.removeEventListener('auth:kedaluwarsa', tangkap)
+  }, [logout])
 
   async function login(username, password) {
     const res = await api.post('/auth/login', { username, password })
@@ -30,15 +56,19 @@ export function AuthProvider({ children }) {
     return res.data
   }
 
-  function logout() {
-    localStorage.removeItem('token')
-    setToken(null)
-    setUser(null)
-  }
+  const punyaRole = (...roles) => Boolean(user && roles.includes(user.role))
 
   return (
     <AuthContext.Provider
-      value={{ token, user, login, logout, sudahLogin: Boolean(token) }}
+      value={{
+        token,
+        user,
+        memeriksa,
+        login,
+        logout,
+        sudahLogin: Boolean(token),
+        punyaRole,
+      }}
     >
       {children}
     </AuthContext.Provider>
