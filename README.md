@@ -17,8 +17,8 @@ Frontend React (Vite) untuk API Bank Sampah (`uts-paw2-2428240099`).
 | Tugas | Yang ditunjukkan di kode |
 |---|---|
 | **Kuis 2** — build tools & routing | Vite, `.env` + proxy `vite.config.js`, `App.jsx` (rute + 404), `Layout.jsx` (`Outlet`), `useApi.js` (custom hook), `ErrorBox.jsx`, tabel data dari API |
-| **Kuis 3** — form & validasi | `Register.jsx` (username, password, konfirmasi, meter kekuatan), `FormSetoran.jsx` (validasi per isian, *state* bersarang `lokasi.rt` / `lokasi.kelurahan`, `aria-invalid`) |
-| **Tugas 4** — Axios & JWT | `api.js` (axios + interceptor token), `auth.jsx` (context, `localStorage`, 401 → keluar), `RequireAuth.jsx`, CRUD setoran, hapus khusus admin |
+| **Kuis 3** — form & validasi | `Register.jsx` (username, password, konfirmasi, meter kekuatan), `FormSetoran.jsx` (validasi per isian, *state* bersarang `lokasi.rt` / `lokasi.kelurahan`, `aria-invalid`, **no setoran otomatis** dari server) |
+| **Tugas 4** — Axios & JWT | `api.js` (axios + interceptor token), `auth.jsx` (context, `localStorage`, 401 → keluar), `RequireAuth.jsx`, CRUD setoran, hapus khusus admin, **admin bisa tambah pos** lewat dialog |
 | Bonus pertemuan 3 | Filter jenis, urutan, pencarian, dan pagination — status tersimpan di URL (`useSearchParams`) |
 
 ## Struktur
@@ -52,10 +52,10 @@ src/
 |---|---|
 | Setoran | `GET /setoran`, `GET /setoran?jenisSampah=&sort=-createdAt`, `POST /setoran`, `PUT /setoran/:id`, `DELETE /setoran/:id` |
 | Setoran saya | `GET /setoran/saya` |
-| Pos Bank Sampah | `GET /pos-bank-sampah` |
+| Pos Bank Sampah | `GET /pos-bank-sampah`, `POST /pos-bank-sampah` (admin) |
 | Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me` |
 
-Backend mendukung awalan `-` pada `sort` (mis. `-beratKg`) dan mem-*populate* `posBankSampahId` pada daftar setoran.
+Backend mendukung awalan `-` pada `sort` (mis. `-beratKg`), mem-*populate* `posBankSampahId`, dan membuat `noSetoran` otomatis (`ST011`, `ST012`, ...) bila tidak dikirim. Nomor manual tetap dihormati untuk uji Postman.
 
 ## Catatan tampilan
 

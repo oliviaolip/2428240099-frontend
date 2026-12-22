@@ -21,11 +21,6 @@ const AWAL = {
 function validasi(form) {
   const e = {}
 
-  if (!form.noSetoran.trim()) e.noSetoran = 'No setoran wajib diisi.'
-  else if (form.noSetoran.trim().length < 4) e.noSetoran = 'Minimal 4 karakter.'
-  else if (!/^[A-Za-z0-9-]+$/.test(form.noSetoran.trim()))
-    e.noSetoran = 'Hanya huruf, angka, dan tanda hubung.'
-
   if (!form.namaNasabah.trim()) e.namaNasabah = 'Nama nasabah wajib diisi.'
   else if (form.namaNasabah.trim().length < 3)
     e.namaNasabah = 'Minimal 3 karakter.'
@@ -121,32 +116,36 @@ export default function FormSetoran() {
     setErrorServer(null)
     if (Object.keys(salah).length > 0) return
 
+    // noSetoran tidak dikirim saat menambah: server membuat nomor otomatis
     const body = {
-      ...form,
-      noSetoran: form.noSetoran.trim().toUpperCase(),
       namaNasabah: form.namaNasabah.trim(),
       lokasi: {
         rt: form.lokasi.rt.trim(),
         kelurahan: form.lokasi.kelurahan.trim(),
       },
       beratKg: Number(form.beratKg),
+      jenisSampah: form.jenisSampah,
+      posBankSampahId: form.posBankSampahId,
     }
 
     setKirim(true)
     try {
-      if (ubahMode) await api.put(`/setoran/${id}`, body)
-      else await api.post('/setoran', body)
+      const res = ubahMode
+        ? await api.put(`/setoran/${id}`, body)
+        : await api.post('/setoran', body)
+      const nomor = res.data?.noSetoran || form.noSetoran
       navigate('/', {
         state: {
           sukses: ubahMode
-            ? `Setoran ${body.noSetoran} berhasil diubah.`
-            : `Setoran ${body.noSetoran} berhasil disimpan.`,
+            ? `Setoran ${nomor} berhasil diubah.`
+            : `Setoran ${nomor} berhasil disimpan.`,
         },
       })
     } catch (err) {
       const r = err.response
       if (r?.status === 401) setPesanServer('Sesi habis, silakan login ulang.')
-      else if (r?.status === 409) setPesanServer('No setoran sudah dipakai.')
+      else if (r?.status === 409)
+        setPesanServer('Nomor setoran bentrok, coba simpan sekali lagi.')
       else setErrorServer(err)
     } finally {
       setKirim(false)
@@ -201,7 +200,7 @@ export default function FormSetoran() {
                 <TagTugas tugas="Tugas 4">{ubahMode ? 'PUT' : 'POST'}</TagTugas>
               </div>
               <p className="panel-sub">
-                {ubahMode ? `PUT /setoran/${id}` : 'POST /setoran'}
+                {ubahMode ? `PUT /setoran/${id}` : 'POST /setoran · nomor otomatis'}
               </p>
             </div>
             <span className="badge organik">{ubahMode ? 'mode ubah' : 'mode tambah'}</span>
@@ -215,47 +214,36 @@ export default function FormSetoran() {
             )}
             <ErrorBox error={errorServer} />
 
-            <div className="baris-dua">
-              <label className="field">
-                <span>
-                  No Setoran <i className="wajib">*</i>
-                </span>
-                <input
-                  name="noSetoran"
-                  value={form.noSetoran}
-                  onChange={ubah}
-                  onBlur={() => cekBlur('noSetoran')}
-                  placeholder="ST005"
-                  autoComplete="off"
-                  aria-invalid={Boolean(galat.noSetoran)}
-                  aria-describedby="bantuan-no"
-                />
-                {galat.noSetoran ? (
-                  <small className="pesan-galat">{galat.noSetoran}</small>
-                ) : (
-                  <small id="bantuan-no" className="petunjuk">
-                    Huruf/angka, minimal 4 karakter. Disimpan huruf besar.
-                  </small>
-                )}
-              </label>
-
-              <label className="field">
-                <span>
-                  Nama Nasabah <i className="wajib">*</i>
-                </span>
-                <input
-                  name="namaNasabah"
-                  value={form.namaNasabah}
-                  onChange={ubah}
-                  onBlur={() => cekBlur('namaNasabah')}
-                  placeholder="mis. Olivia Wijaya"
-                  aria-invalid={Boolean(galat.namaNasabah)}
-                />
-                {galat.namaNasabah && (
-                  <small className="pesan-galat">{galat.namaNasabah}</small>
-                )}
-              </label>
+            <div className="info-kecil">
+              {ubahMode ? (
+                <>
+                  No setoran <b>{form.noSetoran}</b> dibuat otomatis dan tidak
+                  bisa diubah.
+                </>
+              ) : (
+                <>
+                  <b>No setoran otomatis.</b> Server memberi nomor lanjutan dari
+                  setoran terakhir, jadi tidak perlu diisi.
+                </>
+              )}
             </div>
+
+            <label className="field">
+              <span>
+                Nama Nasabah <i className="wajib">*</i>
+              </span>
+              <input
+                name="namaNasabah"
+                value={form.namaNasabah}
+                onChange={ubah}
+                onBlur={() => cekBlur('namaNasabah')}
+                placeholder="mis. Olivia Wijaya"
+                aria-invalid={Boolean(galat.namaNasabah)}
+              />
+              {galat.namaNasabah && (
+                <small className="pesan-galat">{galat.namaNasabah}</small>
+              )}
+            </label>
 
             <div className="baris-dua">
               <label className="field">
@@ -387,7 +375,7 @@ export default function FormSetoran() {
             <li>
               <Ikon nama="check" size={16} />
               <span>
-                <b>No setoran</b> unik, dipakai sebagai identitas di lapangan.
+                <b>No setoran</b> dibuat otomatis, urut dari data terakhir.
               </span>
             </li>
             <li>

@@ -1466,6 +1466,19 @@ tbody tr:hover {
   margin-top: 20px;
 }
 
+.dialog-form {
+  display: grid;
+  gap: 14px;
+}
+
+.dialog-form h2 {
+  margin-bottom: 0;
+}
+
+.dialog-form .dialog-isi {
+  margin-top: -6px;
+}
+
 /* ---------- kaki ---------- */
 .kaki {
   display: flex;
