@@ -9,6 +9,7 @@ import Pagination from '../components/Pagination'
 import Toast from '../components/Toast'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Ikon from '../components/Ikon'
+import TagTugas from '../components/TagTugas'
 
 const OPSI_JENIS = [
   { nilai: '', label: 'Semua jenis' },
@@ -162,6 +163,10 @@ export default function Setoran() {
     <>
       <section className="hero">
         <div className="hero-isi">
+          <div className="tag-baris">
+            <TagTugas tugas="Kuis 2">Vite · routing · data API</TagTugas>
+            <TagTugas tugas="Tugas 4">tabel CRUD · ubah/hapus</TagTugas>
+          </div>
           <span className="eyebrow">
             <Ikon nama="daun" size={14} /> Topik 27 · Setoran Sampah
           </span>
@@ -232,10 +237,31 @@ export default function Setoran() {
         </div>
       </section>
 
+      <section className="peta-tugas" aria-label="Peta tugas">
+        <Link className="peta-item" to="/">
+          <TagTugas tugas="Kuis 2" />
+          <b>Vite, routing, ambil data API</b>
+          <small>Struktur halaman, layout, hook useApi, tabel setoran</small>
+        </Link>
+        <Link className="peta-item" to="/register">
+          <TagTugas tugas="Kuis 3" />
+          <b>Form register &amp; form data</b>
+          <small>Validasi klien, state bersarang lokasi.rt / lokasi.kelurahan</small>
+        </Link>
+        <Link className="peta-item" to="/login">
+          <TagTugas tugas="Tugas 4" />
+          <b>Login JWT &amp; CRUD</b>
+          <small>Token localStorage, rute wajib login, tambah/ubah/hapus</small>
+        </Link>
+      </section>
+
       <section className="panel">
         <div className="panel-head">
           <div>
-            <h2>{mode === 'saya' ? 'Setoran Saya' : 'Daftar Setoran Sampah'}</h2>
+            <div className="panel-judul">
+              <h2>{mode === 'saya' ? 'Setoran Saya' : 'Daftar Setoran Sampah'}</h2>
+              <TagTugas tugas="Kuis 2">tabel dari API</TagTugas>
+            </div>
             <p className="panel-sub" aria-live="polite">
               {loading ? 'Memuat data…' : `${total} baris ditampilkan`}
               {adaFilter && !loading ? ' (difilter)' : ''}

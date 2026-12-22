@@ -3,6 +3,7 @@ import { useApi } from '../useApi'
 import IlustrasiSampah from '../components/IlustrasiSampah'
 import ErrorBox from '../components/ErrorBox'
 import Ikon from '../components/Ikon'
+import TagTugas from '../components/TagTugas'
 
 const angka = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
 
@@ -30,6 +31,9 @@ export default function PosBankSampah() {
     <>
       <section className="hero hero-ringkas">
         <div className="hero-isi">
+          <div className="tag-baris">
+            <TagTugas tugas="Kuis 2">routing · data API</TagTugas>
+          </div>
           <span className="eyebrow">
             <Ikon nama="pos" size={14} /> Master data
           </span>

@@ -4,6 +4,7 @@ import api from '../api'
 import IlustrasiSampah from '../components/IlustrasiSampah'
 import ErrorBox from '../components/ErrorBox'
 import Ikon from '../components/Ikon'
+import TagTugas from '../components/TagTugas'
 
 const JENIS = ['plastik', 'kertas', 'organik', 'logam']
 
@@ -169,6 +170,10 @@ export default function FormSetoran() {
     <>
       <section className="hero hero-ringkas">
         <div className="hero-isi">
+          <div className="tag-baris">
+            <TagTugas tugas="Kuis 3">form data · validasi · state bersarang</TagTugas>
+            <TagTugas tugas="Tugas 4">POST/PUT dengan token</TagTugas>
+          </div>
           <span className="eyebrow">
             <Ikon nama={ubahMode ? 'ubah' : 'plus'} size={14} />
             {ubahMode ? 'Ubah setoran' : 'Setoran baru'}
@@ -190,7 +195,11 @@ export default function FormSetoran() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2>{ubahMode ? 'Form Ubah Setoran' : 'Form Setoran'}</h2>
+              <div className="panel-judul">
+                <h2>{ubahMode ? 'Form Ubah Setoran' : 'Form Setoran'}</h2>
+                <TagTugas tugas="Kuis 3">form + validasi</TagTugas>
+                <TagTugas tugas="Tugas 4">{ubahMode ? 'PUT' : 'POST'}</TagTugas>
+              </div>
               <p className="panel-sub">
                 {ubahMode ? `PUT /setoran/${id}` : 'POST /setoran'}
               </p>

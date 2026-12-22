@@ -4,6 +4,7 @@ import api from '../api'
 import IlustrasiSampah from '../components/IlustrasiSampah'
 import ErrorBox from '../components/ErrorBox'
 import Ikon from '../components/Ikon'
+import TagTugas from '../components/TagTugas'
 
 // Validasi sisi klien: kembalikan objek { namaField: pesan }
 function validasi(form) {
@@ -90,6 +91,9 @@ export default function Register() {
     <>
       <section className="hero hero-ringkas">
         <div className="hero-isi">
+          <div className="tag-baris">
+            <TagTugas tugas="Kuis 3">form register · validasi klien</TagTugas>
+          </div>
           <span className="eyebrow">
             <Ikon nama="nasabah" size={14} /> Akun petugas
           </span>
@@ -106,7 +110,10 @@ export default function Register() {
         <section className="panel">
           <div className="panel-head">
             <div>
-              <h2>Form Register</h2>
+              <div className="panel-judul">
+                <h2>Form Register</h2>
+                <TagTugas tugas="Kuis 3">validasi klien</TagTugas>
+              </div>
               <p className="panel-sub">POST /auth/register · validasi sisi klien</p>
             </div>
           </div>

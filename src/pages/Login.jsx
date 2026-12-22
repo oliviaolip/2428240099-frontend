@@ -4,6 +4,7 @@ import { useAuth } from '../auth'
 import IlustrasiSampah from '../components/IlustrasiSampah'
 import ErrorBox from '../components/ErrorBox'
 import Ikon from '../components/Ikon'
+import TagTugas from '../components/TagTugas'
 
 export default function Login() {
   const { login } = useAuth()
@@ -53,7 +54,10 @@ export default function Login() {
   return (
     <>
       <section className="hero hero-ringkas">
-        <div>
+        <div className="hero-isi">
+          <div className="tag-baris">
+            <TagTugas tugas="Tugas 4">login JWT · token localStorage</TagTugas>
+          </div>
           <span className="eyebrow">
             <Ikon nama="masuk" size={14} /> Autentikasi JWT
           </span>
@@ -68,8 +72,13 @@ export default function Login() {
 
       <section className="panel panel-sempit">
         <div className="panel-head">
-          <h2>Form Login</h2>
-          <span>POST /auth/login</span>
+          <div>
+            <div className="panel-judul">
+              <h2>Form Login</h2>
+              <TagTugas tugas="Tugas 4">POST /auth/login</TagTugas>
+            </div>
+            <p className="panel-sub">Token disimpan di localStorage</p>
+          </div>
         </div>
 
         <form className="form" onSubmit={simpan} noValidate>
